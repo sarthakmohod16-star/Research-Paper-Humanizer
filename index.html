@@ -1,0 +1,296 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Research Paper Humanizer</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            margin: 0;
+            padding: 30px 15px;
+            color: #222;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px #0000000d;
+        }
+
+        h1 {
+            text-align: center;
+            color: #263b80;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 280px;
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 15px;
+            line-height: 1.6;
+            resize: vertical;
+        }
+
+        select, button {
+            padding: 12px;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        select {
+            border: 1px solid #ccc;
+            width: 100%;
+            margin: 12px 0;
+        }
+
+        button {
+            border: none;
+            background: #3155c7;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .main-btn {
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        .download-btn {
+            margin-top: 15px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            color: #777;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        #status {
+            text-align: center;
+            margin: 15px 0;
+            color: #3155c7;
+        }
+
+        #result {
+            display: none;
+            margin-top: 30px;
+        }
+
+        #output {
+            background: #f8f9fc;
+        }
+
+        .label {
+            font-weight: bold;
+            margin-top: 20px;
+            display: block;
+        }
+
+        @media(max-width: 600px) {
+            .container {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Research Paper Humanizer</h1>
+
+    <p class="subtitle">
+        Improve academic clarity and writing quality.
+        Maximum 25,000 words.
+    </p>
+
+    <label class="label">Paste your research paper</label>
+
+    <textarea
+        id="inputText"
+        placeholder="Paste your research paper here..."
+    ></textarea>
+
+    <div class="stats">
+        <span id="wordCount">0 words</span>
+        <span>Maximum: 25,000 words</span>
+    </div>
+
+    <label class="label">Select writing style</label>
+
+    <select id="style">
+        <option>Natural academic</option>
+        <option>Simple academic</option>
+        <option>Formal research</option>
+    </select>
+
+    <button class="main-btn" id="processBtn" onclick="processPaper()">
+        Improve Academic Writing
+    </button>
+
+    <p id="status"></p>
+
+    <div id="result">
+
+        <h2>Improved Research Paper</h2>
+
+        <div class="stats">
+            <span id="originalWords"></span>
+            <span id="chunkCount"></span>
+        </div>
+
+        <textarea id="output" readonly></textarea>
+
+        <button class="download-btn" onclick="downloadPaper()">
+            Download Improved Paper
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const input = document.getElementById("inputText");
+
+input.addEventListener("input", () => {
+
+    const count = input.value.trim()
+        ? input.value.trim().split(/\s+/).length
+        : 0;
+
+    document.getElementById("wordCount").innerText =
+        count.toLocaleString() + " words";
+
+    document.getElementById("processBtn").disabled =
+        count === 0 || count > 25000;
+
+});
+
+async function processPaper() {
+
+    const text = input.value.trim();
+    const style = document.getElementById("style").value;
+
+    const button = document.getElementById("processBtn");
+    const status = document.getElementById("status");
+
+    if (!text) {
+        alert("Please enter your research paper.");
+        return;
+    }
+
+    if (text.split(/\s+/).length > 25000) {
+        alert("Maximum limit is 25,000 words.");
+        return;
+    }
+
+    button.disabled = true;
+    button.innerText = "Processing...";
+    status.innerText =
+        "Your paper is being processed. Please wait...";
+
+    document.getElementById("result").style.display = "none";
+
+    try {
+
+        const response = await fetch("/humanize", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                text: text,
+                style: style
+            })
+
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.detail || "Processing failed.");
+        }
+
+        document.getElementById("output").value =
+            data.improved_text;
+
+        document.getElementById("originalWords").innerText =
+            data.original_words + " original words";
+
+        document.getElementById("chunkCount").innerText =
+            data.processed_chunks + " chunks processed";
+
+        document.getElementById("result").style.display = "block";
+
+        status.innerText = "Processing completed successfully!";
+
+    } catch (error) {
+
+        status.innerText = "Error: " + error.message;
+
+    } finally {
+
+        button.disabled = false;
+        button.innerText = "Improve Academic Writing";
+
+    }
+
+}
+
+function downloadPaper() {
+
+    const text = document.getElementById("output").value;
+
+    const blob = new Blob(
+        [text],
+        { type: "text/plain;charset=utf-8" }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "improved_research_paper.txt";
+
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+}
+
+</script>
+
+</body>
+</html>
